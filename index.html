@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoAttend – CSPC Smart Attendance</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ===================== LOADING SCREEN ===================== -->
+  <div id="loadingScreen" class="loading-screen">
+    <div class="loading-inner">
+      <div class="logo-mark">
+        <div class="logo-ring"></div>
+        <div class="logo-pin">📍</div>
+      </div>
+      <p class="loading-label">Initializing GeoAttend…</p>
+      <div class="loading-bar"><div class="loading-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- ===================== LOGIN PAGE ===================== -->
+  <section id="loginPage" class="page hidden">
+    <div class="login-split">
+
+      <!-- Left branding panel -->
+      <div class="login-brand">
+        <div class="brand-badge">CSPC</div>
+        <h1 class="brand-title">GeoAttend</h1>
+        <p class="brand-sub">Smart Geo-Tag Attendance System<br/>Camarines Sur Polytechnic Colleges</p>
+        <div class="brand-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="brand-illustration">
+          <div class="map-grid">
+            <div class="map-pin pulse-pin">📍</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right login form -->
+      <div class="login-form-wrap">
+        <div class="login-card">
+          <div class="login-header">
+            <span class="login-icon">🎓</span>
+            <h2>Welcome Back</h2>
+            <p>Sign in to record your attendance</p>
+          </div>
+
+          <div id="loginAlert" class="alert hidden"></div>
+
+          <div class="form-group">
+            <label for="loginEmail">Institutional Email</label>
+            <div class="input-wrap">
+              <span class="input-icon">✉️</span>
+              <input type="email" id="loginEmail" placeholder="you@cspc.edu.ph" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <div class="input-wrap">
+              <span class="input-icon">🔒</span>
+              <input type="password" id="loginPassword" placeholder="••••••••" />
+              <button type="button" class="toggle-pw" onclick="togglePassword()">👁</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="rememberMe" /> Remember me
+            </label>
+            <a href="#" class="forgot-link">Forgot password?</a>
+          </div>
+
+          <button id="loginBtn" class="btn btn-primary full-width" onclick="handleLogin()">
+            <span class="btn-text">Sign In</span>
+            <span class="btn-loader hidden">⏳</span>
+          </button>
+
+          <p class="login-hint">Use any email/password to log in (demo system)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MAIN APP (POST-LOGIN) ===================== -->
+  <div id="mainApp" class="hidden">
+
+    <!-- TOP NAVBAR -->
+    <nav class="navbar">
+      <div class="nav-left">
+        <div class="nav-logo">📍 GeoAttend</div>
+        <span class="nav-institution">CSPC</span>
+      </div>
+      <div class="nav-center">
+        <button class="nav-tab active" data-target="dashPage" onclick="switchTab(this, 'dashPage')">Dashboard</button>
+        <button class="nav-tab" data-target="checkInPage" onclick="switchTab(this, 'checkInPage')">Check-In</button>
+        <button class="nav-tab" data-target="historyPage" onclick="switchTab(this, 'historyPage')">History</button>
+        <button class="nav-tab" data-target="analyticsPage" onclick="switchTab(this, 'analyticsPage')">Analytics</button>
+      </div>
+      <div class="nav-right">
+        <div id="offlineBadge" class="offline-badge hidden">⚡ Offline</div>
+        <div class="nav-avatar" id="navAvatar">U</div>
+        <button class="btn-logout" onclick="handleLogout()">Logout</button>
+      </div>
+    </nav>
+
+    <!-- MOBILE NAV -->
+    <nav class="mobile-nav">
+      <button class="mnav-btn active" data-target="dashPage" onclick="switchTab(this, 'dashPage')">
+        <span>🏠</span><small>Home</small>
+      </button>
+      <button class="mnav-btn" data-target="checkInPage" onclick="switchTab(this, 'checkInPage')">
+        <span>📷</span><small>Check-In</small>
+      </button>
+      <button class="mnav-btn" data-target="historyPage" onclick="switchTab(this, 'historyPage')">
+        <span>📋</span><small>History</small>
+      </button>
+      <button class="mnav-btn" data-target="analyticsPage" onclick="switchTab(this, 'analyticsPage')">
+        <span>📊</span><small>Analytics</small>
+      </button>
+    </nav>
+
+    <!-- PAGE CONTAINER -->
+    <main class="app-main">
+
+      <!-- ====== DASHBOARD PAGE ====== -->
+      <section id="dashPage" class="app-page">
+        <div class="page-header">
+          <h2 class="page-title">Dashboard</h2>
+          <div id="liveTime" class="live-time">--:--:--</div>
+        </div>
+
+        <!-- Status card -->
+        <div class="status-hero">
+          <div class="status-glow" id="statusGlow"></div>
+          <div class="status-content">
+            <div class="status-icon" id="statusIcon">⏳</div>
+            <div>
+              <h3 id="statusTitle">Not Checked In</h3>
+              <p id="statusSub">Complete the check-in process to mark your attendance.</p>
+            </div>
+          </div>
+          <div class="status-badge" id="statusBadge">PENDING</div>
+        </div>
+
+        <!-- Info grid -->
+        <div class="info-grid">
+          <div class="info-card">
+            <div class="info-icon">🎓</div>
+            <div class="info-label">Logged In As</div>
+            <div class="info-value" id="dashEmail">—</div>
+          </div>
+          <div class="info-card">
+            <div class="info-icon">📅</div>
+            <div class="info-label">Today</div>
+            <div class="info-value" id="dashDate">—</div>
+          </div>
+          <div class="info-card">
+            <div class="info-icon">🕐</div>
+            <div class="info-label">Last Check-In</div>
+            <div class="info-value" id="dashLastCheckin">None yet</div>
+          </div>
+          <div class="info-card">
+            <div class="info-icon">📍</div>
+            <div class="info-label">Total Records</div>
+            <div class="info-value" id="dashTotal">0</div>
+          </div>
+        </div>
+
+        <!-- Quick action -->
+        <div class="quick-actions">
+          <button class="btn btn-primary" onclick="switchTab(null, 'checkInPage', true)">
+            🚀 Start Check-In
+          </button>
+          <div id="offlineModeNotice" class="offline-notice hidden">
+            <span>⚡</span>
+            <span>Offline Mode Active — data saved locally</span>
+            <button class="btn-sync" onclick="simulateSync()">Sync Now</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====== CHECK-IN PAGE ====== -->
+      <section id="checkInPage" class="app-page hidden">
+        <div class="page-header">
+          <h2 class="page-title">Check-In</h2>
+          <div class="page-subtitle">Complete all steps to record attendance</div>
+        </div>
+
+        <!-- Steps indicator -->
+        <div class="steps-bar">
+          <div class="step active" id="step1">
+            <div class="step-num">1</div>
+            <div class="step-label">Selfie</div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" id="step2">
+            <div class="step-num">2</div>
+            <div class="step-label">Location</div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" id="step3">
+            <div class="step-num">3</div>
+            <div class="step-label">Verify</div>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" id="step4">
+            <div class="step-num">4</div>
+            <div class="step-label">Submit</div>
+          </div>
+        </div>
+
+        <!-- Alert banner -->
+        <div id="checkinAlert" class="alert hidden"></div>
+
+        <!-- STEP 1: CAMERA -->
+        <div class="checkin-card" id="cameraSection">
+          <div class="card-header">
+            <div class="card-icon">📷</div>
+            <div>
+              <h3>Step 1 — Capture Selfie</h3>
+              <p>Position your face in the frame and take a photo</p>
+            </div>
+            <div class="card-status" id="selfieStatus">⬜ Pending</div>
+          </div>
+
+          <div class="camera-container" id="cameraContainer">
+            <video id="cameraFeed" autoplay playsinline></video>
+            <div class="camera-overlay">
+              <div class="face-guide"></div>
+            </div>
+            <canvas id="captureCanvas" class="hidden"></canvas>
+          </div>
+
+          <div id="selfiePreviewWrap" class="selfie-preview hidden">
+            <img id="selfiePreview" src="" alt="Selfie" />
+            <div class="selfie-badge">✅ Selfie Captured</div>
+          </div>
+
+          <div id="faceRecognitionStatus" class="face-status hidden">
+            <div class="face-scan-anim">
+              <div class="scan-bar"></div>
+            </div>
+            <p id="faceRecognitionText">Analyzing face…</p>
+          </div>
+
+          <div class="camera-controls">
+            <button class="btn btn-secondary" id="startCameraBtn" onclick="startCamera()">📷 Open Camera</button>
+            <button class="btn btn-primary hidden" id="captureBtn" onclick="captureSelfie()">📸 Take Photo</button>
+            <button class="btn btn-outline hidden" id="retakeBtn" onclick="retakeSelfie()">🔄 Retake</button>
+          </div>
+        </div>
+
+        <!-- STEP 2: GPS -->
+        <div class="checkin-card" id="gpsSection">
+          <div class="card-header">
+            <div class="card-icon">🌐</div>
+            <div>
+              <h3>Step 2 — Get GPS Location</h3>
+              <p>Allow location access to verify you're on campus</p>
+            </div>
+            <div class="card-status" id="gpsStatus">⬜ Pending</div>
+          </div>
+
+          <div class="gps-display" id="gpsDisplay">
+            <div class="gps-placeholder">
+              <div class="gps-icon-big">🛰️</div>
+              <p>Tap the button below to get your location</p>
+            </div>
+          </div>
+
+          <div id="gpsResult" class="gps-result hidden">
+            <div class="gps-coord">
+              <span class="coord-label">Latitude</span>
+              <span class="coord-val" id="latDisplay">—</span>
+            </div>
+            <div class="gps-coord">
+              <span class="coord-label">Longitude</span>
+              <span class="coord-val" id="lngDisplay">—</span>
+            </div>
+            <div class="gps-coord">
+              <span class="coord-label">Accuracy</span>
+              <span class="coord-val" id="accDisplay">—</span>
+            </div>
+          </div>
+
+          <div id="geofenceResult" class="geofence-result hidden"></div>
+
+          <div class="camera-controls">
+            <button class="btn btn-secondary" id="getGpsBtn" onclick="getLocation()">📍 Get My Location</button>
+          </div>
+        </div>
+
+        <!-- STEP 3: VERIFY & SUBMIT -->
+        <div class="checkin-card" id="submitSection">
+          <div class="card-header">
+            <div class="card-icon">✅</div>
+            <div>
+              <h3>Step 3 — Verify & Submit</h3>
+              <p>Confirm your details before recording attendance</p>
+            </div>
+          </div>
+
+          <div class="checklist" id="checklist">
+            <div class="check-item" id="chkSelfie">
+              <span class="chk-icon">⬜</span>
+              <span>Selfie captured</span>
+            </div>
+            <div class="check-item" id="chkGps">
+              <span class="chk-icon">⬜</span>
+              <span>GPS location obtained</span>
+            </div>
+            <div class="check-item" id="chkFence">
+              <span class="chk-icon">⬜</span>
+              <span>Within geo-fence boundary</span>
+            </div>
+          </div>
+
+          <button class="btn btn-primary full-width" id="checkInBtn" onclick="submitCheckIn()" disabled>
+            <span class="btn-text">🎯 Record Attendance</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ====== HISTORY PAGE ====== -->
+      <section id="historyPage" class="app-page hidden">
+        <div class="page-header">
+          <h2 class="page-title">Attendance History</h2>
+          <button class="btn btn-outline btn-sm" onclick="clearHistory()">🗑 Clear All</button>
+        </div>
+        <div id="historyEmpty" class="empty-state">
+          <div class="empty-icon">📋</div>
+          <h3>No records yet</h3>
+          <p>Your attendance check-ins will appear here.</p>
+          <button class="btn btn-primary" onclick="switchTab(null, 'checkInPage', true)">Go to Check-In</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <!-- ====== ANALYTICS PAGE ====== -->
+      <section id="analyticsPage" class="app-page hidden">
+        <div class="page-header">
+          <h2 class="page-title">Analytics</h2>
+          <div class="page-subtitle">Your attendance overview</div>
+        </div>
+
+        <div class="analytics-grid">
+          <div class="stat-card stat-primary">
+            <div class="stat-icon">📊</div>
+            <div class="stat-num" id="statTotal">0</div>
+            <div class="stat-label">Total Check-Ins</div>
+          </div>
+          <div class="stat-card stat-green">
+            <div class="stat-icon">📅</div>
+            <div class="stat-num" id="statThisMonth">0</div>
+            <div class="stat-label">This Month</div>
+          </div>
+          <div class="stat-card stat-blue">
+            <div class="stat-icon">🕐</div>
+            <div class="stat-num" id="statLastTime">—</div>
+            <div class="stat-label">Last Check-In</div>
+          </div>
+          <div class="stat-card stat-orange">
+            <div class="stat-icon">📍</div>
+            <div class="stat-num" id="statAvgLat">—</div>
+            <div class="stat-label">Avg. Latitude</div>
+          </div>
+        </div>
+
+        <!-- Bar chart -->
+        <div class="analytics-card">
+          <h3>Check-Ins Per Day (Last 7 Days)</h3>
+          <div class="bar-chart" id="barChart">
+            <div class="no-data-chart">No data yet. Start checking in!</div>
+          </div>
+        </div>
+
+        <!-- Recent activity -->
+        <div class="analytics-card">
+          <h3>Recent Activity</h3>
+          <div id="recentActivity" class="recent-list">
+            <p class="no-data-text">No activity recorded.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================== TOAST NOTIFICATION ===================== -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- ===================== SUCCESS OVERLAY ===================== -->
+  <div id="successOverlay" class="success-overlay hidden">
+    <div class="success-card">
+      <div class="success-icon-wrap">
+        <div class="success-circle">✅</div>
+      </div>
+      <h2>Attendance Recorded!</h2>
+      <p id="successTime">—</p>
+      <p id="successLoc">—</p>
+      <button class="btn btn-primary" onclick="closeSuccess()">Done</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
